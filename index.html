@@ -1,222 +1,490 @@
-@license
- * SPDX-License-Identifier: Apache-2.0
- */
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Tasks - Pink Minimalist To-Do</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%);
+            min-height: 100vh;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 30px -5px rgba(244, 63, 94, 0.08);
+        }
+        .task-list-item {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .progress-glow {
+            box-shadow: 0 0 8px rgba(244, 63, 94, 0.4);
+        }
+        /* Custom scrollbar for task list */
+        .task-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        .task-container::-webkit-scrollbar-track {
+            background: #fff1f2;
+        }
+        .task-container::-webkit-scrollbar-thumb {
+            background: #fecdd3;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 pt-12 md:pt-24 flex items-start justify-center">
 
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
-import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, CheckCircle2, Circle, ListTodo, X } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-
-interface Task {
-  id: string;
-  text: string;
-  completed: boolean;
-  createdAt: number;
-}
-
-export default function App() {
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    const saved = localStorage.getItem('focus-tasks');
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [inputValue, setInputValue] = useState('');
-  const [filter, setFilter] = useState<'all' | 'active' | 'completed'>('all');
-
-  // Sync with localStorage
-  useEffect(() => {
-    localStorage.setItem('focus-tasks', JSON.stringify(tasks));
-  }, [tasks]);
-
-  const addTask = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!inputValue.trim()) return;
-
-    const newTask: Task = {
-      id: crypto.randomUUID(),
-      text: inputValue.trim(),
-      completed: false,
-      createdAt: Date.now(),
-    };
-
-    setTasks([newTask, ...tasks]);
-    setInputValue('');
-  };
-
-  const toggleTask = (id: string) => {
-    setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
-  };
-
-  const deleteTask = (id: string) => {
-    setTasks(tasks.filter(t => t.id !== id));
-  };
-
-  const clearCompleted = () => {
-    setTasks(tasks.filter(t => !t.completed));
-  };
-
-  const completedCount = tasks.filter(t => t.completed).length;
-  const progress = tasks.length > 0 ? (completedCount / tasks.length) * 100 : 0;
-
-  const filteredTasks = tasks.filter(task => {
-    if (filter === 'active') return !task.completed;
-    if (filter === 'completed') return task.completed;
-    return true;
-  });
-
-  return (
-    <div className="min-h-screen flex items-start justify-center p-4 md:p-8 pt-12 md:pt-24">
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md bg-white rounded-[32px] card-shadow overflow-hidden flex flex-col"
-      >
-        {/* Header */}
-        <div className="p-6 pb-4">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <div className="p-2 bg-rose-accent text-white rounded-xl">
-                <ListTodo size={20} />
-              </div>
-              <h1 className="text-xl font-semibold tracking-tight text-gray-800">Focus</h1>
-            </div>
-            <div className="flex flex-col items-end">
-              <span className="text-[10px] font-bold text-rose-accent uppercase tracking-widest mb-1">
-                {Math.round(progress)}% Complete
-              </span>
-              <span className="text-[10px] font-medium text-gray-400 uppercase tracking-widest">
-                {completedCount} / {tasks.length} Tasks
-              </span>
-            </div>
-          </div>
-          
-          {/* Progress Bar */}
-          <div className="h-2 w-full bg-rose-50 rounded-full overflow-hidden mb-6">
-            <motion.div 
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              className="h-full bg-rose-accent shadow-[0_0_8px_rgba(244,63,94,0.4)]"
-            />
-          </div>
-
-          {/* Input Area */}
-          <form onSubmit={addTask} className="relative group mb-6">
-            <input
-              type="text"
-              value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="What needs to be done?"
-              className="w-full pl-4 pr-12 py-4 bg-rose-50/30 border-2 border-transparent focus:border-rose-100 rounded-2xl outline-none transition-all placeholder:text-rose-300 font-medium text-gray-700"
-            />
-            <button
-              type="submit"
-              disabled={!inputValue.trim()}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 bg-rose-accent text-white rounded-xl disabled:bg-rose-200 disabled:cursor-not-allowed hover:bg-rose-600 active:scale-95 shadow-lg shadow-rose-200 transition-all font-bold"
-            >
-              <Plus size={20} />
-            </button>
-          </form>
-
-          {/* Filters */}
-          <div className="flex gap-1.5 p-1 bg-rose-50/50 rounded-xl mb-2">
-            {(['all', 'active', 'completed'] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all ${
-                  filter === f 
-                    ? 'bg-white text-rose-accent shadow-sm' 
-                    : 'text-rose-300 hover:text-rose-400'
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Task List */}
-        <div className="flex-1 overflow-y-auto max-h-[400px] px-2 pb-4">
-          <AnimatePresence initial={false} mode="popLayout">
-            {filteredTasks.length === 0 ? (
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="py-16 flex flex-col items-center justify-center text-rose-200"
-              >
-                <div className="w-16 h-16 rounded-full bg-rose-50/50 flex items-center justify-center mb-4">
-                  <ListTodo size={32} strokeWidth={1.5} />
+    <div class="w-full max-w-md bg-white rounded-[32px] card-shadow overflow-hidden flex flex-col">
+        
+        <!-- Header Section -->
+        <div class="p-6 pb-4">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-[#f43f5e] text-white rounded-xl">
+                        <i data-lucide="list-todo" class="w-5 h-5"></i>
+                    </div>
+                    <h1 class="text-xl font-bold tracking-tight text-gray-800">Focus</h1>
                 </div>
-                <p className="text-sm font-semibold">
-                  {filter === 'all' ? 'Your list is empty' : `No ${filter} tasks`}
-                </p>
-              </motion.div>
-            ) : (
-              filteredTasks.map((task) => (
-                <motion.div
-                  key={task.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="task-list-item flex items-center gap-3 p-4 px-6 group"
-                >
-                  <button
-                    onClick={() => toggleTask(task.id)}
-                    className={`shrink-0 transition-all ${
-                      task.completed ? 'text-rose-accent' : 'text-rose-200 hover:text-rose-300'
-                    }`}
-                  >
-                    {task.completed ? (
-                      <CheckCircle2 size={24} fill="currentColor" className="text-rose-accent fill-rose-50" />
-                    ) : (
-                      <Circle size={24} />
-                    )}
-                  </button>
-                  
-                  <span 
-                    className={`flex-1 text-[15px] font-semibold transition-all duration-300 ${
-                      task.completed ? 'text-rose-200 line-through' : 'text-gray-600'
-                    }`}
-                  >
-                    {task.text}
-                  </span>
+                <div class="flex flex-col items-end">
+                    <span id="progress-text" class="text-[10px] font-bold text-[#f43f5e] uppercase tracking-widest mb-1">0% Complete</span>
+                    <span id="task-count" class="text-[10px] font-medium text-gray-400 uppercase tracking-widest">0 / 0 Tasks</span>
+                </div>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="h-2 w-full bg-rose-50 rounded-full overflow-hidden mb-6">
+                <div id="progress-bar" class="h-full bg-[#f43f5e] progress-glow transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
 
-                  <button
-                    onClick={() => deleteTask(task.id)}
-                    className="p-2 text-rose-100 hover:text-rose-accent hover:bg-rose-50 rounded-xl opacity-0 group-hover:opacity-100 transition-all active:scale-90"
-                    title="Delete task"
-                  >
-                    <Trash2 size={18} />
-                  </button>
-                </motion.div>
-              ))
-            )}
-          </AnimatePresence>
+            <!-- Input Form -->
+            <form id="task-form" class="relative group mb-6">
+                <input
+                    type="text"
+                    id="task-input"
+                    placeholder="What needs to be done?"
+                    class="w-full pl-4 pr-12 py-4 bg-rose-50/30 border-2 border-transparent focus:border-rose-100 rounded-2xl outline-none transition-all placeholder:text-rose-300 font-medium text-gray-700"
+                    autocomplete="off"
+                >
+                <button
+                    type="submit"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 bg-[#f43f5e] text-white rounded-xl hover:bg-rose-600 active:scale-95 shadow-lg shadow-rose-200 transition-all"
+                >
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                </button>
+            </form>
+
+            <!-- Filter Buttons -->
+            <div class="flex gap-1.5 p-1 bg-rose-50/50 rounded-xl mb-2">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-btn flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all bg-white text-[#f43f5e] shadow-sm">All</button>
+                <button onclick="setFilter('active')" data-filter="active" class="filter-btn flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all text-rose-300 hover:text-rose-400">Active</button>
+                <button onclick="setFilter('completed')" data-filter="completed" class="filter-btn flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all text-rose-300 hover:text-rose-400">Completed</button>
+            </div>
         </div>
 
-        {/* Footer */}
-        {tasks.length > 0 && (
-          <div className="p-4 px-6 border-t border-rose-50 bg-rose-50/20 flex items-center justify-between">
-            <p className="text-[11px] font-bold text-rose-300 uppercase tracking-wider">
-              {tasks.length - completedCount} items left
-            </p>
-            {completedCount > 0 && (
-              <button
-                onClick={clearCompleted}
-                className="text-[11px] font-bold text-rose-300 hover:text-rose-accent transition-colors flex items-center gap-1.5 uppercase tracking-wider"
-              >
+        <!-- Task List Area -->
+        <div id="task-container" class="task-container flex-1 overflow-y-auto max-h-[400px] px-2 pb-4">
+            <!-- Tasks will be injected here -->
+        </div>
+
+        <!-- Empty State Template -->
+        <template id="empty-state">
+            <div class="py-16 flex flex-col items-center justify-center text-rose-200 animate-in fade-in duration-500">
+                <div class="w-16 h-16 rounded-full bg-rose-50/50 flex items-center justify-center mb-4">
+                    <i data-lucide="list-todo" class="w-8 h-8 stroke-[1.5]"></i>
+                </div>
+                <p id="empty-text" class="text-sm font-semibold">Your list is empty</p>
+            </div>
+        </template>
+
+        <!-- Footer -->
+        <div id="footer" class="hidden p-4 px-6 border-t border-rose-50 bg-rose-50/20 flex items-center justify-between">
+            <p id="items-left" class="text-[11px] font-bold text-rose-300 uppercase tracking-wider">0 items left</p>
+            <button id="clear-completed" onclick="clearCompleted()" class="hidden text-[11px] font-bold text-rose-300 hover:text-[#f43f5e] transition-colors flex items-center gap-1.5 uppercase tracking-wider">
                 Clear Done
-                <X size={14} />
-              </button>
-            )}
-          </div>
-        )}
-      </motion.div>
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
     </div>
-  );
-}
+
+    <script>
+        // State Management
+        let tasks = JSON.parse(localStorage.getItem('focus-tasks')) || [];
+        let currentFilter = 'all';
+
+        // DOM Elements
+        const taskForm = document.getElementById('task-form');
+        const taskInput = document.getElementById('task-input');
+        const taskContainer = document.getElementById('task-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const taskCount = document.getElementById('task-count');
+        const itemsLeft = document.getElementById('items-left');
+        const clearBtn = document.getElementById('clear-completed');
+        const footer = document.getElementById('footer');
+
+        // Initialize lucide icons
+        function refreshIcons() {
+            lucide.createIcons();
+        }
+
+        // Add Task
+        taskForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = taskInput.value.trim();
+            if (!text) return;
+
+            const newTask = {
+                id: Date.now().toString(),
+                text,
+                completed: false,
+                createdAt: Date.now()
+            };
+
+            tasks.unshift(newTask);
+            saveAndRender();
+            taskInput.value = '';
+        });
+
+        // Toggle Complete
+        function toggleTask(id) {
+            tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+            saveAndRender();
+        }
+
+        // Delete Task
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveAndRender();
+        }
+
+        // Set Filter
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isMatch = btn.getAttribute('data-filter') === filter;
+                btn.className = `filter-btn flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all ${isMatch ? 'bg-white text-[#f43f5e] shadow-sm' : 'text-rose-300 hover:text-rose-400'}`;
+            });
+            renderTasks();
+        }
+
+        // Clear Completed
+        function clearCompleted() {
+            tasks = tasks.filter(t => !t.completed);
+            saveAndRender();
+        }
+
+        // Save & Render
+        function saveAndRender() {
+            localStorage.setItem('focus-tasks', JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        // Render Logic
+        function renderTasks() {
+            const filteredTasks = tasks.filter(task => {
+                if (currentFilter === 'active') return !task.completed;
+                if (currentFilter === 'completed') return task.completed;
+                return true;
+            });
+
+            // Update Header Stats
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+            
+            progressBar.style.width = `${percentage}%`;
+            progressText.innerText = `${percentage}% Complete`;
+            taskCount.innerText = `${completed} / ${total} Tasks`;
+            itemsLeft.innerText = `${total - completed} items left`;
+
+            // Footer visibility
+            footer.classList.toggle('hidden', total === 0);
+            clearBtn.classList.toggle('hidden', completed === 0);
+
+            // Container Render
+            taskContainer.innerHTML = '';
+
+            if (filteredTasks.length === 0) {
+                const emptyTemplate = document.getElementById('empty-state').content.cloneNode(true);
+                const emptyText = emptyTemplate.getElementById('empty-text');
+                if (currentFilter === 'active') emptyText.innerText = 'No active tasks';
+                else if (currentFilter === 'completed') emptyText.innerText = 'No completed tasks';
+                taskContainer.appendChild(emptyTemplate);
+            } else {
+                filteredTasks.forEach(task => {
+                    const taskEl = document.createElement('div');
+                    taskEl.className = 'task-list-item flex items-center gap-3 p-4 px-6 group border-b border-rose-50/50 last:border-0 hover:bg-rose-50/10';
+                    taskEl.innerHTML = `
+                        <button onclick="toggleTask('${task.id}')" class="shrink-0 transition-all ${task.completed ? 'text-[#f43f5e]' : 'text-rose-200 hover:text-rose-300'}">
+                            <i data-lucide="${task.completed ? 'check-circle-2' : 'circle'}" class="w-6 h-6"></i>
+                        </button>
+                        <span class="flex-1 text-[15px] font-semibold transition-all duration-300 ${task.completed ? 'text-rose-200 line-through' : 'text-gray-600'}">
+                            ${task.text}
+                        </span>
+                        <button onclick="deleteTask('${task.id}')" class="p-2 text-rose-100 hover:text-[#f43f5e] hover:bg-rose-50 rounded-xl md:opacity-0 group-hover:opacity-100 transition-all active:scale-90">
+                            <i data-lucide="trash-2" class="w-4.5 h-4.5"></i>
+                        </button>
+                    `;
+                    taskContainer.appendChild(taskEl);
+                });
+            }
+
+            refreshIcons();
+        }
+
+        // Initial Render
+        renderTasks();
+    </script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focus Tasks - Pink Minimalist To-Do</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%);
+            min-height: 100vh;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 30px -5px rgba(244, 63, 94, 0.08);
+        }
+        .task-list-item {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .progress-glow {
+            box-shadow: 0 0 8px rgba(244, 63, 94, 0.4);
+        }
+        /* Custom scrollbar for task list */
+        .task-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        .task-container::-webkit-scrollbar-track {
+            background: #fff1f2;
+        }
+        .task-container::-webkit-scrollbar-thumb {
+            background: #fecdd3;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 pt-12 md:pt-24 flex items-start justify-center">
+
+    <div class="w-full max-w-md bg-white rounded-[32px] card-shadow overflow-hidden flex flex-col">
+        
+        <!-- Header Section -->
+        <div class="p-6 pb-4">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="p-2 bg-[#f43f5e] text-white rounded-xl">
+                        <i data-lucide="list-todo" class="w-5 h-5"></i>
+                    </div>
+                    <h1 class="text-xl font-bold tracking-tight text-gray-800">Focus</h1>
+                </div>
+                <div class="flex flex-col items-end">
+                    <span id="progress-text" class="text-[10px] font-bold text-[#f43f5e] uppercase tracking-widest mb-1">0% Complete</span>
+                    <span id="task-count" class="text-[10px] font-medium text-gray-400 uppercase tracking-widest">0 / 0 Tasks</span>
+                </div>
+            </div>
+            
+            <!-- Progress Bar -->
+            <div class="h-2 w-full bg-rose-50 rounded-full overflow-hidden mb-6">
+                <div id="progress-bar" class="h-full bg-[#f43f5e] progress-glow transition-all duration-500 ease-out" style="width: 0%"></div>
+            </div>
+
+            <!-- Input Form -->
+            <form id="task-form" class="relative group mb-6">
+                <input
+                    type="text"
+                    id="task-input"
+                    placeholder="What needs to be done?"
+                    class="w-full pl-4 pr-12 py-4 bg-rose-50/30 border-2 border-transparent focus:border-rose-100 rounded-2xl outline-none transition-all placeholder:text-rose-300 font-medium text-gray-700"
+                    autocomplete="off"
+                >
+                <button
+                    type="submit"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 p-2.5 bg-[#f43f5e] text-white rounded-xl hover:bg-rose-600 active:scale-95 shadow-lg shadow-rose-200 transition-all"
+                >
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                </button>
+            </form>
+
+            <!-- Filter Buttons -->
+            <div class="flex gap-1.5 p-1 bg-rose-50/50 rounded-xl mb-2">
+                <button onclick="setFilter('all')" data-filter="all" class="filter-btn flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all bg-white text-[#f43f5e] shadow-sm">All</button>
+                <button onclick="setFilter('active')" data-filter="active" class="filter-btn flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all text-rose-300 hover:text-rose-400">Active</button>
+                <button onclick="setFilter('completed')" data-filter="completed" class="filter-btn flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all text-rose-300 hover:text-rose-400">Completed</button>
+            </div>
+        </div>
+
+        <!-- Task List Area -->
+        <div id="task-container" class="task-container flex-1 overflow-y-auto max-h-[400px] px-2 pb-4">
+            <!-- Tasks will be injected here -->
+        </div>
+
+        <!-- Empty State Template -->
+        <template id="empty-state">
+            <div class="py-16 flex flex-col items-center justify-center text-rose-200 animate-in fade-in duration-500">
+                <div class="w-16 h-16 rounded-full bg-rose-50/50 flex items-center justify-center mb-4">
+                    <i data-lucide="list-todo" class="w-8 h-8 stroke-[1.5]"></i>
+                </div>
+                <p id="empty-text" class="text-sm font-semibold">Your list is empty</p>
+            </div>
+        </template>
+
+        <!-- Footer -->
+        <div id="footer" class="hidden p-4 px-6 border-t border-rose-50 bg-rose-50/20 flex items-center justify-between">
+            <p id="items-left" class="text-[11px] font-bold text-rose-300 uppercase tracking-wider">0 items left</p>
+            <button id="clear-completed" onclick="clearCompleted()" class="hidden text-[11px] font-bold text-rose-300 hover:text-[#f43f5e] transition-colors flex items-center gap-1.5 uppercase tracking-wider">
+                Clear Done
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        let tasks = JSON.parse(localStorage.getItem('focus-tasks')) || [];
+        let currentFilter = 'all';
+
+        // DOM Elements
+        const taskForm = document.getElementById('task-form');
+        const taskInput = document.getElementById('task-input');
+        const taskContainer = document.getElementById('task-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressText = document.getElementById('progress-text');
+        const taskCount = document.getElementById('task-count');
+        const itemsLeft = document.getElementById('items-left');
+        const clearBtn = document.getElementById('clear-completed');
+        const footer = document.getElementById('footer');
+
+        // Initialize lucide icons
+        function refreshIcons() {
+            lucide.createIcons();
+        }
+
+        // Add Task
+        taskForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = taskInput.value.trim();
+            if (!text) return;
+
+            const newTask = {
+                id: Date.now().toString(),
+                text,
+                completed: false,
+                createdAt: Date.now()
+            };
+
+            tasks.unshift(newTask);
+            saveAndRender();
+            taskInput.value = '';
+        });
+
+        // Toggle Complete
+        function toggleTask(id) {
+            tasks = tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t);
+            saveAndRender();
+        }
+
+        // Delete Task
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveAndRender();
+        }
+
+        // Set Filter
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isMatch = btn.getAttribute('data-filter') === filter;
+                btn.className = `filter-btn flex-1 py-2 text-xs font-bold capitalize rounded-lg transition-all ${isMatch ? 'bg-white text-[#f43f5e] shadow-sm' : 'text-rose-300 hover:text-rose-400'}`;
+            });
+            renderTasks();
+        }
+
+        // Clear Completed
+        function clearCompleted() {
+            tasks = tasks.filter(t => !t.completed);
+            saveAndRender();
+        }
+
+        // Save & Render
+        function saveAndRender() {
+            localStorage.setItem('focus-tasks', JSON.stringify(tasks));
+            renderTasks();
+        }
+
+        // Render Logic
+        function renderTasks() {
+            const filteredTasks = tasks.filter(task => {
+                if (currentFilter === 'active') return !task.completed;
+                if (currentFilter === 'completed') return task.completed;
+                return true;
+            });
+
+            // Update Header Stats
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+            
+            progressBar.style.width = `${percentage}%`;
+            progressText.innerText = `${percentage}% Complete`;
+            taskCount.innerText = `${completed} / ${total} Tasks`;
+            itemsLeft.innerText = `${total - completed} items left`;
+
+            // Footer visibility
+            footer.classList.toggle('hidden', total === 0);
+            clearBtn.classList.toggle('hidden', completed === 0);
+
+            // Container Render
+            taskContainer.innerHTML = '';
+
+            if (filteredTasks.length === 0) {
+                const emptyTemplate = document.getElementById('empty-state').content.cloneNode(true);
+                const emptyText = emptyTemplate.getElementById('empty-text');
+                if (currentFilter === 'active') emptyText.innerText = 'No active tasks';
+                else if (currentFilter === 'completed') emptyText.innerText = 'No completed tasks';
+                taskContainer.appendChild(emptyTemplate);
+            } else {
+                filteredTasks.forEach(task => {
+                    const taskEl = document.createElement('div');
+                    taskEl.className = 'task-list-item flex items-center gap-3 p-4 px-6 group border-b border-rose-50/50 last:border-0 hover:bg-rose-50/10';
+                    taskEl.innerHTML = `
+                        <button onclick="toggleTask('${task.id}')" class="shrink-0 transition-all ${task.completed ? 'text-[#f43f5e]' : 'text-rose-200 hover:text-rose-300'}">
+                            <i data-lucide="${task.completed ? 'check-circle-2' : 'circle'}" class="w-6 h-6"></i>
+                        </button>
+                        <span class="flex-1 text-[15px] font-semibold transition-all duration-300 ${task.completed ? 'text-rose-200 line-through' : 'text-gray-600'}">
+                            ${task.text}
+                        </span>
+                        <button onclick="deleteTask('${task.id}')" class="p-2 text-rose-100 hover:text-[#f43f5e] hover:bg-rose-50 rounded-xl md:opacity-0 group-hover:opacity-100 transition-all active:scale-90">
+                            <i data-lucide="trash-2" class="w-4.5 h-4.5"></i>
+                        </button>
+                    `;
+                    taskContainer.appendChild(taskEl);
+                });
+            }
+
+            refreshIcons();
+        }
+
+        // Initial Render
+        renderTasks();
+    </script>
+</body>
+</html>
